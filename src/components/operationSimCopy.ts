@@ -468,3 +468,34 @@ export const PV_CHECK = {
   emptyText: '当月无光伏发电数据，无法校对',
   closeLabel: '关闭',
 };
+
+/* ---------------------------- 仿真配置 ---------------------------- */
+/** 公共参数键：与数据层 CommonParamRecord 的字段一一对应 */
+export type SimParamKey = 'overLimit' | 'reverseFlow' | 'socUpper' | 'socLower';
+/** 光伏数据模式：actual = 当月真实数据，theory = 当月理论数据 */
+export type PvDataMode = 'actual' | 'theory';
+
+export const SIM_CONFIG_TEXT = {
+  title: '仿真配置',
+  hint: '仅本次仿真下发使用，不修改公共配置里的原始记录',
+  commonTitle: '公共参数',
+  params: [
+    { key: 'overLimit' as SimParamKey, label: '超限阈值', unit: 'kW' },
+    { key: 'reverseFlow' as SimParamKey, label: '逆流阈值', unit: 'kW' },
+    { key: 'socUpper' as SimParamKey, label: 'SOC 上限', unit: '%' },
+    { key: 'socLower' as SimParamKey, label: 'SOC 下限', unit: '%' },
+  ],
+  /** 默认来源：按账期月份取公共参数配置当月最早一条 */
+  defaultNote: (month: string, at: string) => `默认取公共参数配置 ${month} 最早一条（${at}）`,
+  fallbackNote: '当月暂无公共参数记录，按默认口径',
+  reset: '恢复默认',
+  pvTitle: '光伏数据',
+  pvModes: [
+    { key: 'actual' as PvDataMode, label: '当月真实数据仿真' },
+    { key: 'theory' as PvDataMode, label: '当月理论数据仿真' },
+  ],
+  pvDefaultNote: '默认真实数据',
+  socTitle: '传输给大数据 · 当月初始 SOC',
+  socSource: (at: string) => `${at} · 当月第一笔 SOC 数据`,
+  socEmpty: '当月暂无 SOC 采样',
+} as const;

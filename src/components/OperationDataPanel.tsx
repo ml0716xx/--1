@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import {
   Sparkles, RefreshCw, Calendar, CheckCircle2,
   Wallet, ArrowUpRight, ArrowDownRight, Activity,
-  Sun, BatteryCharging, Cpu, Gauge, Send, AlertTriangle
+  Sun, BatteryCharging, Cpu, Gauge, Send, AlertTriangle, RotateCcw
 } from 'lucide-react';
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend
@@ -15,11 +15,15 @@ import {
   PARAM_ROWS
 } from './operationSimData';
 import {
+  getEarliestCommonParams, getMonthFirstSoc
+} from './operationSimConfigData';
+import {
   SIM_SCENARIOS, VIEW_META, COPY, MONEY_NOTE,
   WHY_ITEMS, MONTHLY_NOTE, MONTHLY_FOOTNOTE,
   CASE_DAY_TEXT, DAILY_TEXT, CYCLE_TEXT, PRICE_TEXT, PRICE_ROWS,
   TOU_LABELS,
   CAPACITY_ITEMS, COL_LABELS, PUSH_COPY, PV_CHECK,
+  SIM_CONFIG_TEXT, SimParamKey, PvDataMode,
 } from './operationSimCopy';
 import { PushReportModal } from './PushReportModal';
 import { PvCheckModal } from './PvCheckModal';
@@ -702,6 +706,29 @@ export function OperationDataPanel({ station }: { station?: any }) {
     SIM_SCENARIOS.find(s => s.status === 'ready')?.id ?? SIM_SCENARIOS[0].id,
   );
 
+  /**
+   * 仿真配置：按数据区间所属月份取默认值。
+   * · 公共参数默认加载「公共配置」该月最早一条，本次可临时改，恢复默认回到该条；
+   * · 光伏数据模式默认真实数据；
+   * · 当月初始 SOC 不允许手填，固定取当月第一笔 SOC 采样（传大数据用）。
+   */
+  const simMonth = SIM_META.period.slice(0, 7);
+  const defaultParams = useMemo(() => getEarliestCommonParams(simMonth), [simMonth]);
+  const [simParams, setSimParams] = useState<Record<SimParamKey, string>>(() => ({
+    overLimit: String(defaultParams.overLimit),
+    reverseFlow: String(defaultParams.reverseFlow),
+    socUpper: String(defaultParams.socUpper),
+    socLower: String(defaultParams.socLower),
+  }));
+  const resetSimParams = () => setSimParams({
+    overLimit: String(defaultParams.overLimit),
+    reverseFlow: String(defaultParams.reverseFlow),
+    socUpper: String(defaultParams.socUpper),
+    socLower: String(defaultParams.socLower),
+  });
+  const [pvMode, setPvMode] = useState<PvDataMode>('actual');
+  const firstSoc = useMemo(() => getMonthFirstSoc(simMonth), [simMonth]);
+
   /** 推送仿真报告：弹窗内先选模块、先看效果，确认后才下发 */
   const [pushOpen, setPushOpen] = useState(false);
   /** 推送结果提示 */
@@ -902,6 +929,93 @@ export function OperationDataPanel({ station }: { station?: any }) {
               </button>
             );
           })}
+        </div>
+
+        {/* 仿真配置：公共参数 / 光伏数据 / 当月初始 SOC */}
+        <div className="mt-3 bg-white rounded-xl border border-gray-200 shadow-sm px-4 py-3.5">
+          <div className="flex items-center space-x-2 flex-wrap">
+            <span className="text-xs font-bold text-gray-800">{SIM_CONFIG_TEXT.title}</span>
+            <span className="text-[11px] text-gray-400">{SIM_CONFIG_TEXT.hint}</span>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mt-3">
+            {/* 公共参数：默认取当月最早一条 */}
+            <div className="lg:col-span-6">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold text-gray-600">{SIM_CONFIG_TEXT.commonTitle}</span>
+                <button
+                  type="button"
+                  onClick={resetSimParams}
+                  className="flex items-center space-x-1 text-[10px] font-bold text-gray-500 hover:text-gray-800 hover:bg-gray-50 border border-gray-200 rounded-md px-1.5 py-0.5 transition"
+                >
+                  <RotateCcw size={11} />
+                  <span>{SIM_CONFIG_TEXT.reset}</span>
+                </button>
+              </div>
+              <div className="mt-2 grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {SIM_CONFIG_TEXT.params.map(f => (
+                  <label key={f.key} className="block">
+                    <span className="text-[10px] text-gray-400 block mb-1">{f.label}</span>
+                    <span className="flex items-center space-x-1 rounded-lg border border-gray-200 bg-white px-2 py-1.5 focus-within:border-blue-400">
+                      <input
+                        type="number"
+                        value={simParams[f.key]}
+                        onChange={e => setSimParams(prev => ({ ...prev, [f.key]: e.target.value }))}
+                        className="w-full min-w-0 text-xs font-bold font-mono text-gray-800 outline-none bg-transparent"
+                      />
+                      <span className="text-[10px] text-gray-400 shrink-0">{f.unit}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+              <div className="mt-1.5 text-[10px] text-gray-400">
+                {defaultParams.at === '默认口径'
+                  ? SIM_CONFIG_TEXT.fallbackNote
+                  : SIM_CONFIG_TEXT.defaultNote(simMonth, defaultParams.at)}
+              </div>
+            </div>
+
+            {/* 光伏数据模式：月度真实 / 月度理论 */}
+            <div className="lg:col-span-3 lg:border-l lg:border-gray-100 lg:pl-4">
+              <span className="text-[11px] font-bold text-gray-600">{SIM_CONFIG_TEXT.pvTitle}</span>
+              <div className="mt-2 space-y-1.5">
+                {SIM_CONFIG_TEXT.pvModes.map(m => (
+                  <button
+                    key={m.key}
+                    type="button"
+                    onClick={() => setPvMode(m.key)}
+                    className={`w-full flex items-center space-x-2 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition ${
+                      pvMode === m.key
+                        ? 'border-blue-400 bg-blue-50 text-blue-700'
+                        : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
+                    }`}
+                  >
+                    <span className={`w-3 h-3 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                      pvMode === m.key ? 'border-blue-500' : 'border-gray-300'
+                    }`}>
+                      {pvMode === m.key && <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />}
+                    </span>
+                    <span>{m.label}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="mt-1.5 text-[10px] text-gray-400">{SIM_CONFIG_TEXT.pvDefaultNote}</div>
+            </div>
+
+            {/* 传输给大数据的当月初始 SOC：固定取当月第一笔 SOC 采样 */}
+            <div className="lg:col-span-3 lg:border-l lg:border-gray-100 lg:pl-4">
+              <span className="text-[11px] font-bold text-gray-600">{SIM_CONFIG_TEXT.socTitle}</span>
+              <div className="mt-1.5 flex items-baseline space-x-1">
+                <span className="text-lg font-black font-mono text-gray-800">
+                  {firstSoc ? nf(firstSoc.soc, 1) : '—'}
+                </span>
+                {firstSoc && <span className="text-[10px] text-gray-400">%</span>}
+              </div>
+              <div className="mt-1 text-[10px] text-gray-400">
+                {firstSoc ? SIM_CONFIG_TEXT.socSource(firstSoc.at) : SIM_CONFIG_TEXT.socEmpty}
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
