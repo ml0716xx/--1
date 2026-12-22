@@ -15,7 +15,7 @@ import {
   PARAM_ROWS
 } from './operationSimData';
 import {
-  getEarliestCommonParams, getMonthFirstSoc
+  getEarliestCommonParams
 } from './operationSimConfigData';
 import {
   SIM_SCENARIOS, VIEW_META, COPY, MONEY_NOTE,
@@ -710,7 +710,7 @@ export function OperationDataPanel({ station }: { station?: any }) {
    * 仿真配置：按数据区间所属月份取默认值。
    * · 公共参数默认加载「公共配置」该月最早一条，本次可临时改，恢复默认回到该条；
    * · 光伏数据模式默认真实数据；
-   * · 当月初始 SOC 不允许手填，固定取当月第一笔 SOC 采样（传大数据用）。
+   * · 当月初始 SOC 界面上不展示（2026-12-22 去掉），传大数据时仍取当月第一笔 SOC 采样。
    */
   const simMonth = SIM_META.period.slice(0, 7);
   const defaultParams = useMemo(() => getEarliestCommonParams(simMonth), [simMonth]);
@@ -727,7 +727,6 @@ export function OperationDataPanel({ station }: { station?: any }) {
     socLower: String(defaultParams.socLower),
   });
   const [pvMode, setPvMode] = useState<PvDataMode>('actual');
-  const firstSoc = useMemo(() => getMonthFirstSoc(simMonth), [simMonth]);
 
   /** 推送仿真报告：弹窗内先选模块、先看效果，确认后才下发 */
   const [pushOpen, setPushOpen] = useState(false);
@@ -931,16 +930,16 @@ export function OperationDataPanel({ station }: { station?: any }) {
           })}
         </div>
 
-        {/* 仿真配置：公共参数 / 光伏数据 / 当月初始 SOC */}
+        {/* 仿真配置：公共参数 / 光伏数据 */}
         <div className="mt-3 bg-white rounded-xl border border-gray-200 shadow-sm px-4 py-3.5">
           <div className="flex items-center space-x-2 flex-wrap">
             <span className="text-xs font-bold text-gray-800">{SIM_CONFIG_TEXT.title}</span>
             <span className="text-[11px] text-gray-400">{SIM_CONFIG_TEXT.hint}</span>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mt-3">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-3">
             {/* 公共参数：默认取当月最早一条 */}
-            <div className="lg:col-span-6">
+            <div>
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-bold text-gray-600">{SIM_CONFIG_TEXT.commonTitle}</span>
                 <button
@@ -975,10 +974,12 @@ export function OperationDataPanel({ station }: { station?: any }) {
               </div>
             </div>
 
-            {/* 光伏数据模式：月度真实 / 月度理论 */}
-            <div className="lg:col-span-3 lg:border-l lg:border-gray-100 lg:pl-4">
+            {/* 光伏数据模式：当月真实 / 当月理论。
+                「当月初始 SOC」一栏已按 2026-12-22 领导要求去掉，不再在仿真配置里展示，
+                传大数据时仍取当月第一笔 SOC 采样（口径不变，只是不在界面上显示）。 */}
+            <div className="lg:border-l lg:border-gray-100 lg:pl-4">
               <span className="text-[11px] font-bold text-gray-600">{SIM_CONFIG_TEXT.pvTitle}</span>
-              <div className="mt-2 space-y-1.5">
+              <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {SIM_CONFIG_TEXT.pvModes.map(m => (
                   <button
                     key={m.key}
@@ -1000,20 +1001,6 @@ export function OperationDataPanel({ station }: { station?: any }) {
                 ))}
               </div>
               <div className="mt-1.5 text-[10px] text-gray-400">{SIM_CONFIG_TEXT.pvDefaultNote}</div>
-            </div>
-
-            {/* 传输给大数据的当月初始 SOC：固定取当月第一笔 SOC 采样 */}
-            <div className="lg:col-span-3 lg:border-l lg:border-gray-100 lg:pl-4">
-              <span className="text-[11px] font-bold text-gray-600">{SIM_CONFIG_TEXT.socTitle}</span>
-              <div className="mt-1.5 flex items-baseline space-x-1">
-                <span className="text-lg font-black font-mono text-gray-800">
-                  {firstSoc ? nf(firstSoc.soc, 1) : '—'}
-                </span>
-                {firstSoc && <span className="text-[10px] text-gray-400">%</span>}
-              </div>
-              <div className="mt-1 text-[10px] text-gray-400">
-                {firstSoc ? SIM_CONFIG_TEXT.socSource(firstSoc.at) : SIM_CONFIG_TEXT.socEmpty}
-              </div>
             </div>
           </div>
         </div>

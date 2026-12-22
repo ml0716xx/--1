@@ -495,7 +495,6 @@ export const SIM_CONFIG_TEXT = {
     { key: 'theory' as PvDataMode, label: '当月理论数据仿真' },
   ],
   pvDefaultNote: '默认真实数据',
-  socTitle: '传输给大数据 · 当月初始 SOC',
-  socSource: (at: string) => `${at} · 当月第一笔 SOC 数据`,
-  socEmpty: '当月暂无 SOC 采样',
+  // 「传输给大数据 · 当月初始 SOC」一栏已按 2026-12-22 领导要求去掉，不再维护 socTitle / socSource / socEmpty；
+  // 传大数据时仍取当月第一笔 SOC 采样（数据见 operationSimConfigData.ts 的 MONTH_FIRST_SOC）。
 } as const;

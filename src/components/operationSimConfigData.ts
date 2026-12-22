@@ -50,7 +50,12 @@ export function getEarliestCommonParams(month: string): CommonParamRecord {
   };
 }
 
-/** 当月第一笔 SOC 采样：推送给大数据作为当月初始 SOC */
+/**
+ * 当月第一笔 SOC 采样：推送给大数据作为当月初始 SOC。
+ *
+ * 2026-12-22 起「仿真配置」界面不再展示这一栏，当前没有界面消费者；
+ * 保留是因为「传大数据取当月第一笔」仍是下发口径（原型里用于说明数据来源），不是孤儿代码。
+ */
 export interface MonthFirstSoc {
   month: string;
   at: string;
@@ -63,7 +68,7 @@ export const MONTH_FIRST_SOC: MonthFirstSoc[] = [
   { month: '2026-09', at: '2026-09-01 00:00', soc: 12.6 },
 ];
 
-/** 取当月第一笔 SOC；没有记录时返回 null，界面显式提示「当月暂无 SOC 采样」 */
+/** 取当月第一笔 SOC；没有记录时返回 null（调用方按「当月暂无采样」处理） */
 export function getMonthFirstSoc(month: string): MonthFirstSoc | null {
   return MONTH_FIRST_SOC.find(r => r.month === month) ?? null;
 }
